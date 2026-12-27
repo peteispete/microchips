@@ -486,10 +486,18 @@ function attachTelemetryHover(element, data) {
 }
 
 function formatSeconds(sec) {
-  const s = Math.max(0, Math.min(60, Math.round(sec)));
-  const mm = String(Math.floor(s / 60)).padStart(2, "0");
-  const ss = String(s % 60).padStart(2, "0");
+  const safeSec = Number.isFinite(sec) && sec >= 0 ? Math.round(sec) : 0;
+  const mm = String(Math.floor(safeSec / 60)).padStart(2, "0");
+  const ss = String(safeSec % 60).padStart(2, "0");
   return `${mm}:${ss}`;
+}
+
+function getActiveDuration() {
+  const videoEl = document.getElementById("simVideoPlayer");
+  if (videoEl && !videoEl.hidden && Number.isFinite(videoEl.duration) && videoEl.duration > 0) {
+    return videoEl.duration;
+  }
+  return 60;
 }
 
 function updateVideoControls() {
@@ -497,13 +505,14 @@ function updateVideoControls() {
   const label = document.getElementById("simTimeLabel");
   const playBtn = document.getElementById("simPlayBtn");
   const videoEl = document.getElementById("simVideoPlayer");
+  const duration = getActiveDuration();
+  const currentSec =
+    videoEl && !videoEl.hidden && Number.isFinite(videoEl.currentTime)
+      ? videoEl.currentTime
+      : (simProgress / 100) * duration;
 
   scrubber.value = String(Math.round(simProgress));
-  if (videoEl && !videoEl.hidden && Number.isFinite(videoEl.duration) && videoEl.duration > 0) {
-    label.textContent = `${formatSeconds(videoEl.currentTime)} / ${formatSeconds(videoEl.duration)}`;
-  } else {
-    label.textContent = `${formatSeconds((simProgress / 100) * 60)} / 01:00`;
-  }
+  label.textContent = `${formatSeconds(currentSec)} / ${formatSeconds(duration)}`;
   playBtn.textContent = simPlaying ? "Pause" : "Play";
 }
 
@@ -563,10 +572,14 @@ function setupVideoElement() {
   if (!videoEl || !canvasEl) return;
 
   videoEl.src = VIDEO_MEDIA_SRC;
+  videoEl.addEventListener("loadedmetadata", () => {
+    updateVideoControls();
+  });
   videoEl.addEventListener("error", () => {
     videoEl.hidden = true;
     canvasEl.hidden = false;
     drawSimVideoCanvas();
+    updateVideoControls();
   });
   videoEl.addEventListener("timeupdate", () => {
     if (!Number.isFinite(videoEl.duration) || videoEl.duration <= 0) return;
@@ -1023,7 +1036,8 @@ function stepVideoLoop(timestamp) {
 
   const videoEl = document.getElementById("simVideoPlayer");
   if (simPlaying && (!videoEl || videoEl.hidden)) {
-    simProgress += (dt / 60) * 100;
+    const duration = getActiveDuration();
+    simProgress += (dt / duration) * 100;
     if (simProgress >= 100) {
       simProgress = 100;
       simPlaying = false;
