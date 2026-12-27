@@ -213,13 +213,7 @@ const PACKAGING_MEDIA = {
 };
 
 const VIDEO_MEDIA_SRC = "./images/video.mp4";
-
-const VIDEO_CHAPTERS = [
-  { label: "00:00 Ingot & Wafer Prep", pct: 0 },
-  { label: "00:15 Lithography Shots", pct: 25 },
-  { label: "00:30 Wet & Dry Etching", pct: 50 },
-  { label: "00:45 Deposition, CMP & Stack", pct: 75 }
-];
+const FALLBACK_VIDEO_DURATION_SEC = 120;
 
 let currentStageIndex = 0;
 let wikiHoverEnabled = true;
@@ -254,6 +248,7 @@ function setActiveView(viewName) {
     if (!videoEl || videoEl.hidden) {
       drawSimVideoCanvas();
     }
+    updateVideoControls();
   } else if (viewName === "etch") {
     drawEtchLabCanvas();
   } else if (viewName === "stacked") {
@@ -486,7 +481,7 @@ function attachTelemetryHover(element, data) {
 }
 
 function formatSeconds(sec) {
-  const safeSec = Number.isFinite(sec) && sec >= 0 ? Math.round(sec) : 0;
+  const safeSec = Number.isFinite(sec) && sec >= 0 ? Math.floor(sec) : 0;
   const mm = String(Math.floor(safeSec / 60)).padStart(2, "0");
   const ss = String(safeSec % 60).padStart(2, "0");
   return `${mm}:${ss}`;
@@ -497,7 +492,7 @@ function getActiveDuration() {
   if (videoEl && !videoEl.hidden && Number.isFinite(videoEl.duration) && videoEl.duration > 0) {
     return videoEl.duration;
   }
-  return 60;
+  return FALLBACK_VIDEO_DURATION_SEC;
 }
 
 function updateVideoControls() {
@@ -575,6 +570,9 @@ function setupVideoElement() {
   videoEl.addEventListener("loadedmetadata", () => {
     updateVideoControls();
   });
+  videoEl.addEventListener("durationchange", () => {
+    updateVideoControls();
+  });
   videoEl.addEventListener("error", () => {
     videoEl.hidden = true;
     canvasEl.hidden = false;
@@ -589,30 +587,6 @@ function setupVideoElement() {
   videoEl.addEventListener("ended", () => {
     simPlaying = false;
     updateVideoControls();
-  });
-}
-
-function buildVideoChapters() {
-  const container = document.getElementById("videoChapters");
-  container.innerHTML = "";
-  VIDEO_CHAPTERS.forEach((ch) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "chapter-btn";
-    btn.textContent = ch.label;
-    btn.addEventListener("click", () => {
-      const videoEl = document.getElementById("simVideoPlayer");
-      simProgress = ch.pct;
-      simPlaying = false;
-      if (videoEl && !videoEl.hidden && Number.isFinite(videoEl.duration) && videoEl.duration > 0) {
-        videoEl.pause();
-        videoEl.currentTime = (ch.pct / 100) * videoEl.duration;
-      } else {
-        drawSimVideoCanvas();
-      }
-      updateVideoControls();
-    });
-    container.appendChild(btn);
   });
 }
 
@@ -1127,7 +1101,6 @@ document.addEventListener("DOMContentLoaded", () => {
   buildStageButtons();
   buildShotsBar();
   buildProcessCards();
-  buildVideoChapters();
   buildGallery();
   setupVideoElement();
   bindEvents();
