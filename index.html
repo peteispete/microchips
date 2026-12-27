@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cleanroom Chip Fabrication &amp; Etch Telemetry Lab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="w-full max-w-6xl mx-auto flex flex-col gap-4">
+    <header class="lab-card px-5 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">
+          Silicon Wafer Fabrication, Etching &amp; Stacked Die Lab
+        </h1>
+        <div class="mt-2 flex flex-wrap items-center gap-2 text-xs mono">
+          <button id="wikiLookupToggleBtn" class="ctrl-btn active" type="button" aria-pressed="true">
+            Word Wiki Hover: ON
+          </button>
+          <span class="text-[#b7aed4]">
+            Hover process cards/stages for telemetry &bull; Hover words (or hold <code class="text-[#fde68a]">Shift</code>) for Wikipedia definitions
+          </span>
+        </div>
+      </div>
+
+      <nav class="flex flex-wrap gap-1.5 bg-[#090614] p-1.5 border border-[#3b2669]" role="tablist" aria-label="Lab Modules">
+        <button id="tabWalkthrough" class="nav-pill active" role="tab" aria-selected="true" type="button">
+          Overview / Walkthrough
+        </button>
+        <button id="tabVideo" class="nav-pill" role="tab" aria-selected="false" type="button">
+          Video
+        </button>
+        <button id="tabGallery" class="nav-pill" role="tab" aria-selected="false" type="button">
+          Gallery
+        </button>
+        <button id="tabEtchLab" class="nav-pill" role="tab" aria-selected="false" type="button">
+          Etch Lab
+        </button>
+        <button id="tabStacked" class="nav-pill" role="tab" aria-selected="false" type="button">
+          Stacked Chips
+        </button>
+      </nav>
+    </header>
+
+    <main id="walkthroughView" class="flex flex-col gap-4" role="tabpanel" aria-labelledby="tabWalkthrough">
+      <section class="lab-card p-4 sm:p-5 flex flex-col gap-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold text-white">End-to-End Semiconductor Fabrication Pipeline</h2>
+            <p class="text-sm text-[#b7aed4]">
+              Step through 10 core manufacturing stages from raw silicon ingot growth and wafer slicing/polishing to oxidation, lithography, etching, doping, deposition, metallization/CMP, packaging, and testing.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="prevStageBtn" class="ctrl-btn" type="button">Previous Stage</button>
+            <button id="nextStageBtn" class="ctrl-btn active" type="button">Next Stage</button>
+          </div>
+        </div>
+
+        <div id="stageButtonsGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2" role="group" aria-label="Fabrication Stages"></div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="lab-subcard p-3 flex flex-col gap-1">
+            <span class="text-xs text-[#b7aed4]">Active Stage</span>
+            <strong id="stageMetricName" class="mono text-sm text-[#c084fc]">01 &bull; Silicon Ingot</strong>
+          </div>
+          <div class="lab-subcard p-3 flex flex-col gap-1">
+            <span class="text-xs text-[#b7aed4]">Aspect Ratio (Depth:CD)</span>
+            <strong id="stageMetricAspect" class="mono text-sm text-white">1.0 : 1</strong>
+          </div>
+          <div class="lab-subcard p-3 flex flex-col gap-1">
+            <span class="text-xs text-[#b7aed4]">Lateral Undercut</span>
+            <strong id="stageMetricUndercut" class="mono text-sm text-[#fbbf24]">0.0 nm</strong>
+          </div>
+          <div class="lab-subcard p-3 flex flex-col gap-1">
+            <span class="text-xs text-[#b7aed4]">Typical Process Window</span>
+            <strong id="stageMetricWindow" class="mono text-sm text-[#34d399]">1,420 °C &bull; 99.999999999%</strong>
+          </div>
+        </div>
+
+        <canvas id="walkthroughCanvas" class="lab-canvas" height="330"></canvas>
+
+        <div class="lab-subcard p-4 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs mono uppercase tracking-wider text-[#fbbf24]">Lithography / Etch Shots</span>
+              <span id="shotReadoutBadge" class="mono text-xs px-2.5 py-0.5 bg-[#090614] text-[#e9d5ff] border border-[#fbbf24]">
+                Shot 1 / 10
+              </span>
+            </div>
+            <span id="stageProgressPct" class="mono text-sm text-[#c084fc]">8%</span>
+          </div>
+
+          <div id="shotsBar" class="shots-bar" role="progressbar" aria-label="Fabrication exposure shots" aria-valuemin="1" aria-valuemax="10" aria-valuenow="1"></div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-[150px_1fr_76px] items-center gap-2.5 text-sm">
+            <label for="stageProgressSlider" class="text-[#f5f3ff] font-medium">Active Shot Depth</label>
+            <input id="stageProgressSlider" type="range" min="0" max="1" step="0.01" value="0.75" />
+            <span id="stageShotDepthPct" class="mono text-right text-[#fbbf24]">75%</span>
+          </div>
+
+          <div id="stageDetailText" class="text-sm text-[#f5f3ff] leading-relaxed border-l-4 border-[#c084fc] pl-3.5 py-1"></div>
+          <div id="stagePlainGuide" class="bg-[#090614] border border-[#3b2669] p-3 grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs text-[#e9d5ff]"></div>
+        </div>
+      </section>
+
+      <section class="lab-card p-4 sm:p-5 flex flex-col gap-4" aria-label="Microcontaminant Yield Loss and Etch Timing">
+        <div>
+          <h2 class="text-lg font-bold text-white">Microcontaminant Yield Loss &amp; Etch Timing</h2>
+          <p class="text-sm text-[#b7aed4]">
+            Why sub-micron particles threaten single dies or entire wafers, and how etch duration scales across single steps and multi-week fabrication flows.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+          <div class="lab-subcard p-4 flex flex-col gap-2.5">
+            <h3 class="text-sm font-bold text-[#fbbf24]">How Microcontaminants Waste a Chip or Whole Wafer</h3>
+            <p class="text-xs sm:text-sm text-[#f5f3ff] leading-relaxed">
+              At nanometer and angstrom dimensions, a stray particle or trace residue can block etching or deposition locally—or act as an unintended etch mask—creating shorts, opens, rough film interfaces, or leakage. Because a contaminant introduced on an early layer can get buried beneath later layers and compound across dozens of mask-and-etch passes, root-cause diagnosis becomes harder as the stack grows.
+            </p>
+            <ul class="text-xs sm:text-sm text-[#d8d0f0] space-y-1.5 leading-relaxed list-disc pl-4">
+              <li>
+                <strong>Single Chip (Die) Loss:</strong> A localized particle or micro-defect landing inside one die&apos;s active circuitry typically ruins or degrades only that die (or a tight local cluster), lowering wafer yield while leaving other dies on the wafer usable.
+              </li>
+              <li>
+                <strong>Whole Wafer Loss:</strong> An entire wafer can be wasted when contamination spreads broadly across the wafer surface, when a bad bath, gas line, or chamber state affects the whole run, when a defect hits a critical base layer that cannot be salvaged, or when hidden defects trigger latent reliability failures later in test or field operation.
+              </li>
+            </ul>
+          </div>
+
+          <div class="lab-subcard p-4 flex flex-col gap-2.5">
+            <h3 class="text-sm font-bold text-[#c084fc]">How Long Etching Takes</h3>
+            <p class="text-xs sm:text-sm text-[#f5f3ff] leading-relaxed">
+              There is no single fixed clock time for etching because duration depends on chemistry, etch mechanism, film thickness, and target depth—roughly scaling with <code>etch time &approx; target depth / etch rate</code>—and a chip requires many separate etch steps across layers.
+            </p>
+            <ul class="text-xs sm:text-sm text-[#d8d0f0] space-y-1.5 leading-relaxed list-disc pl-4">
+              <li>
+                <strong>Wet Baths vs. Dry Plasma / RIE / DRIE / ALE:</strong> Liquid wet baths etch at rates governed by reagent concentration, temperature, and crystal orientation (often isotropically with undercut). Dry plasma/RIE and high-aspect DRIE carve directional features in vacuum chambers, while atomic-layer etching (ALE) steps through self-limiting surface reactions cycle by cycle.
+              </li>
+              <li>
+                <strong>Single Step vs. Full Multi-Week Wafer Flow:</strong> An individual etch exposure can run from tens of seconds to several minutes (or longer for deep trenches), plus chamber pump/purge, post-etch residue cleans, and metrology. Repeating patterning, etching, deposition, and clean cycles across dozens of layers is why complete wafer fabrication spans weeks rather than a single step.
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <section id="videoView" class="flex flex-col gap-4" role="tabpanel" aria-labelledby="tabVideo" hidden>
+      <section class="lab-card p-4 sm:p-5 flex flex-col gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-white">Video</h2>
+          <p class="text-sm text-[#b7aed4]">
+            Silicon wafer fabrication and etching reference video.
+          </p>
+        </div>
+
+        <div class="lab-subcard p-3 flex flex-col gap-3">
+          <div class="w-full aspect-video bg-black border border-[#3b2669] overflow-hidden">
+            <iframe
+              id="youtubeEmbedFrame"
+              class="w-full h-full border-0"
+              src="https://www.youtube.com/embed/TjpbrLTem3M"
+              title="Silicon Wafer & Chip Fabrication Reference Video"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowfullscreen
+            ></iframe>
+          </div>
+
+          <div class="px-1">
+            <a
+              href="https://www.youtube.com/watch?v=TjpbrLTem3M"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="mono text-xs sm:text-sm text-[#fbbf24] underline hover:text-[#fcd34d] break-all"
+            >
+              https://www.youtube.com/watch?v=TjpbrLTem3M
+            </a>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section id="galleryView" class="flex flex-col gap-4" role="tabpanel" aria-labelledby="tabGallery" hidden>
+      <section class="lab-card p-4 sm:p-5 flex flex-col gap-4" aria-label="Silicon Wafer and Cleanroom Suit Photo Gallery">
+        <div>
+          <h2 class="text-lg font-bold text-white">Real-World Gallery: Silicon Wafers &amp; Clean Suits</h2>
+          <p class="text-sm text-[#b7aed4]">
+            Photographs of patterned silicon wafers and cleanroom bunny suits used in semiconductor fabrication facilities, with clean square fallbacks.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+          <figure class="lab-subcard overflow-hidden flex flex-col">
+            <img
+              data-commons-file="Multicrystalline silicon wafer with thin film iridescence.jpg"
+              alt="Silicon wafer showing thin-film interference colors"
+              class="w-full h-44 object-cover bg-[#090614]"
+              loading="lazy"
+            />
+            <figcaption class="p-3 text-xs text-[#f5f3ff] leading-relaxed">
+              <strong class="text-[#c084fc] block mb-0.5">Silicon Wafer Thin-Film Surface</strong>
+              Optical thin-film interference across a silicon wafer surface prior to device patterning and dicing.
+            </figcaption>
+          </figure>
+
+          <figure class="lab-subcard overflow-hidden flex flex-col">
+            <img
+              data-commons-file="Precision Wafer Processing in a Cleanroom.png"
+              alt="Silicon wafer inside cleanroom processing equipment"
+              class="w-full h-44 object-cover bg-[#090614]"
+              loading="lazy"
+            />
+            <figcaption class="p-3 text-xs text-[#f5f3ff] leading-relaxed">
+              <strong class="text-[#c084fc] block mb-0.5">Wafer Processing in Cleanroom</strong>
+              Lithography, etching, deposition, and metrology steps run inside controlled cleanroom tools.
+            </figcaption>
+          </figure>
+
+          <figure class="lab-subcard overflow-hidden flex flex-col">
+            <img
+              data-commons-file="Semiconductor clean room.jpg"
+              alt="Technician wearing full protective cleanroom suit and hood"
+              class="w-full h-44 object-cover bg-[#090614]"
+              loading="lazy"
+            />
+            <figcaption class="p-3 text-xs text-[#f5f3ff] leading-relaxed">
+              <strong class="text-[#fbbf24] block mb-0.5">Full Cleanroom Bunny Suit</strong>
+              Full-body coverall, hood, mask, and gloves trap skin flakes, hair, and fibers away from wafer zones.
+            </figcaption>
+          </figure>
+
+          <figure class="lab-subcard overflow-hidden flex flex-col">
+            <img
+              data-commons-file="Silicon Wafer Semiconductor Infographic.png"
+              alt="Silicon wafer with integrated circuit die array"
+              class="w-full h-44 object-cover bg-[#090614]"
+              loading="lazy"
+            />
+            <figcaption class="p-3 text-xs text-[#f5f3ff] leading-relaxed">
+              <strong class="text-[#fbbf24] block mb-0.5">Wafer Die Array &amp; Fab Flow</strong>
+              Pairs with filtered cleanroom air and sealed wafer carriers to keep microcontaminants near zero.
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="lab-card p-4 sm:p-5 flex flex-col gap-4" aria-label="Classic Chip and Gate Diagrams Archive">
+        <div>
+          <h2 class="text-lg font-bold text-white">Classic Chip &amp; Gate Diagrams Archive</h2>
+          <p class="text-sm text-[#b7aed4]">
+            Historical microprocessor layouts, block architecture diagrams, CMOS cross-sections, and physical gate layouts sourced from public Wikimedia Commons records.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <figure class="lab-subcard overflow-hidden flex flex-col justify-between">
+            <div>
+              <img
+                data-commons-file="Chip layout from the development phase of the Intel 4004 from 1971, the first microprocessor of the world (cropped and edited image).jpg"
+                alt="1971 Intel 4004 development phase chip layout diagram"
+                class="w-full h-48 object-cover bg-[#090614]"
+                loading="lazy"
+              />
+              <figcaption class="p-3.5 text-xs text-[#f5f3ff] leading-relaxed flex flex-col gap-1.5">
+                <strong class="text-[#fbbf24] text-sm">1971 Intel 4004 Development Chip Layout</strong>
+                <span>
+                  Early 1971 silicon layout plot showing hand-drawn functional blocks, bus lines, and 10 µm pMOS transistor placement on the first commercial microprocessor.
+                </span>
+              </figcaption>
+            </div>
+            <div class="px-3.5 pb-3.5 pt-1 flex items-center justify-between text-xs mono border-t border-[#3b2669]">
+              <span class="text-[#b7aed4]">1971 &bull; 10 µm pMOS</span>
+              <a
+                href="https://commons.wikimedia.org/wiki/File:Chip_layout_from_the_development_phase_of_the_Intel_4004_from_1971,_the_first_microprocessor_of_the_world_(cropped_and_edited_image).jpg"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-[#c084fc] underline hover:text-[#fbbf24]"
+              >
+                Wikimedia Source &rarr;
+              </a>
+            </div>
+          </figure>
+
+          <figure class="lab-subcard overflow-hidden flex flex-col justify-between">
+            <div>
+              <img
+                data-commons-file="4004_arch.svg"
+                alt="Intel 4004 microprocessor block architecture diagram"
+                class="w-full h-48 object-contain p-2 bg-[#090614]"
+                loading="lazy"
+              />
+              <figcaption class="p-3.5 text-xs text-[#f5f3ff] leading-relaxed flex flex-col gap-1.5">
+                <strong class="text-[#c084fc] text-sm">Intel 4004 Block Architecture Diagram</strong>
+                <span>
+                  System block diagram mapping the 4-bit ALU, accumulator, index/scratchpad registers, address stack, instruction decode, and shared 4-bit data bus.
+                </span>
+              </figcaption>
+            </div>
+            <div class="px-3.5 pb-3.5 pt-1 flex items-center justify-between text-xs mono border-t border-[#3b2669]">
+              <span class="text-[#b7aed4]">File: 4004_arch.svg</span>
+              <a
+                href="https://commons.wikimedia.org/wiki/File:4004_arch.svg"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-[#c084fc] underline hover:text-[#fbbf24]"
+              >
+                Wikimedia Source &rarr;
+              </a>
+            </div>
+          </figure>
+
+          <figure class="lab-subcard overflow-hidden flex flex-col justify-between">
+            <div>
+              <img
+                data-commons-file="Cross_section_of_a_CMOS_inverter.svg"
+                alt="CMOS inverter cross-section structure diagram showing wells, gates, and substrate"
+                class="w-full h-48 object-contain p-2 bg-[#090614]"
+                loading="lazy"
+              />
+              <figcaption class="p-3.5 text-xs text-[#f5f3ff] leading-relaxed flex flex-col gap-1.5">
+                <strong class="text-[#c084fc] text-sm">CMOS Inverter Cross-Section Diagram</strong>
+                <span>
+                  Cross-sectional semiconductor diagram illustrating complementary n-channel and p-channel regions, well isolation, gate oxides, and diffused terminals.
+                </span>
+              </figcaption>
+            </div>
+            <div class="px-3.5 pb-3.5 pt-1 flex items-center justify-between text-xs mono border-t border-[#3b2669]">
+              <span class="text-[#b7aed4]">File: Cross_section_of_a_CMOS_inverter.svg</span>
+              <a
+                href="https://commons.wikimedia.org/wiki/File:Cross_section_of_a_CMOS_inverter.svg"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-[#c084fc] underline hover:text-[#fbbf24]"
+              >
+                Wikimedia Source &rarr;
+              </a>
+            </div>
+          </figure>
+
+          <figure class="lab-subcard overflow-hidden flex flex-col justify-between">
+            <div>
+              <img
+                data-commons-file="CMOS_NAND_Layout.svg"
+                alt="Physical mask layout diagram of a CMOS NAND logic gate"
+                class="w-full h-48 object-contain p-2 bg-[#090614]"
+                loading="lazy"
+              />
+              <figcaption class="p-3.5 text-xs text-[#f5f3ff] leading-relaxed flex flex-col gap-1.5">
+                <strong class="text-[#fbbf24] text-sm">CMOS NAND Physical Layout Diagram</strong>
+                <span>
+                  Top-down IC mask layout of a CMOS NAND gate showing polysilicon gate stripes, N-type and P-type diffusion regions, metal routing, and substrate/well taps.
+                </span>
+              </figcaption>
+            </div>
+            <div class="px-3.5 pb-3.5 pt-1 flex items-center justify-between text-xs mono border-t border-[#3b2669]">
+              <span class="text-[#b7aed4]">File: CMOS_NAND_Layout.svg</span>
+              <a
+                href="https://commons.wikimedia.org/wiki/File:CMOS_NAND_Layout.svg"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-[#c084fc] underline hover:text-[#fbbf24]"
+              >
+                Wikimedia Source &rarr;
+              </a>
+            </div>
+          </figure>
+
+          <figure class="lab-subcard overflow-hidden flex flex-col justify-between">
+            <div>
+              <img
+                data-commons-file="CMOS_AND_Layout.svg"
+                alt="Physical mask layout diagram of a CMOS 2-input AND gate"
+                class="w-full h-48 object-contain p-2 bg-[#090614]"
+                loading="lazy"
+              />
+              <figcaption class="p-3.5 text-xs text-[#f5f3ff] leading-relaxed flex flex-col gap-1.5">
+                <strong class="text-[#c084fc] text-sm">CMOS 2-Input AND Physical Layout</strong>
+                <span>
+                  Mask-level layout showing PMOS and NMOS transistor geometry and interconnect routing for a two-input CMOS AND logic cell.
+                </span>
+              </figcaption>
+            </div>
+            <div class="px-3.5 pb-3.5 pt-1 flex items-center justify-between text-xs mono border-t border-[#3b2669]">
+              <span class="text-[#b7aed4]">File: CMOS_AND_Layout.svg</span>
+              <a
+                href="https://commons.wikimedia.org/wiki/File:CMOS_AND_Layout.svg"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-[#c084fc] underline hover:text-[#fbbf24]"
+              >
+                Wikimedia Source &rarr;
+              </a>
+            </div>
+          </figure>
+
+          <figure class="lab-subcard overflow-hidden flex flex-col justify-between">
+            <div>
+              <img
+                data-commons-file="Intel 4004 Chip Layout (29983532570).jpg"
+                alt="Intel 4004 microprocessor layout poster"
+                class="w-full h-48 object-cover bg-[#090614]"
+                loading="lazy"
+              />
+              <figcaption class="p-3.5 text-xs text-[#f5f3ff] leading-relaxed flex flex-col gap-1.5">
+                <strong class="text-[#fbbf24] text-sm">Intel 4004 Full Layout Poster</strong>
+                <span>
+                  Full-frame photograph of the early Intel 4004 microprocessor silicon layout plot displayed at vintage computing hardware archives.
+                </span>
+              </figcaption>
+            </div>
+            <div class="px-3.5 pb-3.5 pt-1 flex items-center justify-between text-xs mono border-t border-[#3b2669]">
+              <span class="text-[#b7aed4]">File: Intel 4004 Chip Layout</span>
+              <a
+                href="https://commons.wikimedia.org/wiki/File:Intel_4004_Chip_Layout_(29983532570).jpg"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-[#c084fc] underline hover:text-[#fbbf24]"
+              >
+                Wikimedia Source &rarr;
+              </a>
+            </div>
+          </figure>
+        </div>
+      </section>
+    </section>
+
+    <section id="etchLabView" class="flex flex-col gap-4" role="tabpanel" aria-labelledby="tabEtchLab" hidden>
+      <section class="lab-card p-4 sm:p-5 flex flex-col gap-4">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-white">Interactive Etch Lab (Public Reference Profiles)</h2>
+            <p class="text-sm text-[#b7aed4]">
+              Attempt to etch computer chip features using public reference targets by adjusting etch chemistry, RF bias power, etch time, and chamber pressure.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="publicProfileSelect" class="text-xs mono text-[#b7aed4]">Public Dataset:</label>
+            <select id="publicProfileSelect" class="mono text-xs">
+              <option value="planar28">28nm Planar Gate / Spacer (Public Ref)</option>
+              <option value="finfet14">14nm FinFET Si Fin Etch (Public Ref)</option>
+              <option value="contact5">5nm High-Aspect Contact Hole (Public Ref)</option>
+              <option value="nanosheet3">3nm Nanosheet Gate Trench (Public Ref)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="lab-subcard p-3 flex flex-col gap-1">
+            <span class="text-xs text-[#b7aed4]">Trench Depth (Target vs. Actual)</span>
+            <strong id="etchDepthTelemetry" class="mono text-sm text-[#c084fc]">120 nm target &bull; 118 nm actual</strong>
+            <span id="etchDepthTol" class="text-xs text-[#b7aed4]">Tolerance: &plusmn;8 nm</span>
+          </div>
+          <div class="lab-subcard p-3 flex flex-col gap-1">
+            <span class="text-xs text-[#b7aed4]">Critical Dimension / CD (Target vs. Actual)</span>
+            <strong id="etchCdTelemetry" class="mono text-sm text-white">28.0 nm target &bull; 28.4 nm actual</strong>
+            <span id="etchCdTol" class="text-xs text-[#b7aed4]">Tolerance: &plusmn;2.0 nm</span>
+          </div>
+          <div class="lab-subcard p-3 flex flex-col gap-1">
+            <span class="text-xs text-[#b7aed4]">Sidewall Angle (Target vs. Actual)</span>
+            <strong id="etchAngleTelemetry" class="mono text-sm text-[#34d399]">88.5° target &bull; 88.2° actual</strong>
+            <span id="etchAngleTol" class="text-xs text-[#b7aed4]">Tolerance: &plusmn;2.0°</span>
+          </div>
+        </div>
+
+        <canvas id="etchLabCanvas" class="lab-canvas" height="290"></canvas>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="lab-subcard p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-white">Plasma Etch Recipe</h3>
+              <button id="runEtchTestBtn" class="ctrl-btn active" type="button">Run Etch &amp; Measure</button>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <label for="etchChemistrySelect" class="text-xs text-[#f5f3ff]">Etch Gas Chemistry</label>
+              <select id="etchChemistrySelect" class="mono text-xs">
+                <option value="hbr_o2">HBr / O2 / He (Anisotropic Si &amp; Gate)</option>
+                <option value="cf4_chf3">CF4 / CHF3 / Ar (Fluorocarbon Oxide / High-AR)</option>
+                <option value="sf6_c4f8">SF6 / C4F8 Passivated (Deep Trench / Etch-Passivate)</option>
+                <option value="wet_hf">Dilute HF / Chemical (Isotropic / High Undercut)</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-[120px_1fr_68px] items-center gap-2 text-xs">
+              <label for="rfPowerSlider" class="text-[#f5f3ff]">RF Bias Power</label>
+              <input id="rfPowerSlider" type="range" min="50" max="600" step="10" value="240" />
+              <span id="rfPowerVal" class="mono text-right text-[#c084fc]">240 W</span>
+            </div>
+
+            <div class="grid grid-cols-[120px_1fr_68px] items-center gap-2 text-xs">
+              <label for="etchTimeSlider" class="text-[#f5f3ff]">Etch Duration</label>
+              <input id="etchTimeSlider" type="range" min="15" max="180" step="5" value="60" />
+              <span id="etchTimeVal" class="mono text-right text-[#c084fc]">60 s</span>
+            </div>
+
+            <div class="grid grid-cols-[120px_1fr_68px] items-center gap-2 text-xs">
+              <label for="chamberPressSlider" class="text-[#f5f3ff]">Chamber Press.</label>
+              <input id="chamberPressSlider" type="range" min="2" max="80" step="2" value="12" />
+              <span id="chamberPressVal" class="mono text-right text-[#c084fc]">12 mTorr</span>
+            </div>
+          </div>
+
+          <div class="lab-subcard p-4 flex flex-col gap-3 border border-[#f59e0b]/40">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-[#fbbf24]">Cleanroom &amp; Microcontaminant Guard</h3>
+              <span class="mono text-[11px] px-2 py-0.5 bg-[#090614] text-[#34d399] border border-[#34d399]/50">
+                ISO Class 1–3 Shielded
+              </span>
+            </div>
+
+            <p class="text-xs text-[#d8d0f0] leading-relaxed">
+              Laminar airflow, ULPA filtration, sealed FOUP wafer pods, and yellow litho lighting keep contamination strictly ultra-low (0.0001% to 0.0100% / 1&times;10<sup>-6</sup> to 1&times;10<sup>-4</sup>) regardless of slider position.
+            </p>
+
+            <div class="grid grid-cols-[135px_1fr_76px] items-center gap-2 text-xs">
+              <label for="microContamSlider" class="text-[#fde68a] font-medium">Contam. Slider</label>
+              <input id="microContamSlider" class="amber-slider" type="range" min="0" max="100" step="1" value="35" />
+              <span id="microContamSliderVal" class="mono text-right text-[#fbbf24]">35% setting</span>
+            </div>
+
+            <div class="bg-[#090614] border border-[#3b2669] p-2.5 flex flex-col gap-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-[#b7aed4]">Actual Microcontaminant Odds:</span>
+                <strong id="actualContamOdds" class="mono text-[#34d399]">0.0036% (3.57e-5)</strong>
+              </div>
+              <span id="actualContamCapNote" class="text-[11px] mono text-[#c084fc]">
+                Strictly clamped within 0.0001%–0.0100% (1e-6 to 1e-4) even at 100% slider.
+              </span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-[11px] mono">
+              <div class="bg-[#090614] border border-[#3b2669] p-2">
+                <span class="text-[#b7aed4] block">Airflow / ULPA</span>
+                <span class="text-[#c084fc]">0.45 m/s &bull; 99.9999%</span>
+              </div>
+              <div class="bg-[#090614] border border-[#3b2669] p-2">
+                <span class="text-[#b7aed4] block">Temp / RH</span>
+                <span class="text-[#c084fc]">21.0°C &bull; 42% RH</span>
+              </div>
+              <div class="bg-[#090614] border border-[#3b2669] p-2">
+                <span class="text-[#b7aed4] block">FOUP / Amber</span>
+                <span class="text-[#fbbf24]">N2 Purge &bull; &gt;500nm</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="etchEvalBanner" class="bg-[#1c1338] border-l-4 border-[#c084fc] px-3.5 py-2.5 text-sm text-[#f5f3ff]">
+          Select a public reference profile and click <strong>Run Etch &amp; Measure</strong> to compare your etched feature against published process targets.
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-1">
+          <div class="lab-subcard p-3.5 flex flex-col gap-1.5">
+            <h3 class="text-sm font-bold text-[#fbbf24]">Single-Die vs. Whole-Wafer Contamination Risk</h3>
+            <p class="text-xs text-[#d8d0f0] leading-relaxed">
+              A single microcontaminant particle can mask or defect one die (lowering per-wafer die yield), whereas broad particle scatter, bath/gas/chamber shifts, base-layer defects, or buried multi-layer defects can waste an entire wafer—or cause latent failures later.
+            </p>
+          </div>
+          <div class="lab-subcard p-3.5 flex flex-col gap-1.5">
+            <h3 class="text-sm font-bold text-[#c084fc]">Etch Time Scaling &amp; Fabrication Cadence</h3>
+            <p class="text-xs text-[#d8d0f0] leading-relaxed">
+              Per-step etch time reflects <code>depth / etch rate</code> across wet baths, plasma/RIE, DRIE, or cycle-by-cycle ALE. Combined with chamber pump/purge, post-etch cleans, and dozens of patterning stages, total wafer processing spans weeks.
+            </p>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section id="stackedView" class="flex flex-col gap-4" role="tabpanel" aria-labelledby="tabStacked" hidden>
+      <section class="lab-card p-4 sm:p-5 flex flex-col gap-4">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-white">Stacked Chips, Memory Integration &amp; Foldable Phones</h2>
+            <p class="text-sm text-[#b7aed4]">
+              Compare planar side-by-side layout against Package-on-Package (PoP), 2.5D interposers, and 3D TSV / hybrid-bonded stacks for compact and folding mobile devices.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-1.5" role="group" aria-label="Packaging Architecture">
+            <button id="pkgPlanar" class="ctrl-btn active" type="button">Planar (2D)</button>
+            <button id="pkgPop" class="ctrl-btn" type="button">PoP (Foldables / Mobile)</button>
+            <button id="pkg25d" class="ctrl-btn" type="button">2.5D Interposer</button>
+            <button id="pkg3dTsv" class="ctrl-btn" type="button">3D TSV / Hybrid Bond</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="lab-subcard p-3 flex flex-col gap-1">
+            <span class="text-xs text-[#b7aed4]">Z-Height / Thickness</span>
+            <strong id="pkgThicknessVal" class="mono text-sm text-[#c084fc]">~1.15 mm (Low Z)</strong>
+          </div>
+          <div class="lab-subcard p-3 flex flex-col gap-1">
+            <span class="text-xs text-[#b7aed4]">Thermal Dissipation</span>
+            <strong id="pkgThermalVal" class="mono text-sm text-[#34d399]">Direct Spreader Access</strong>
+          </div>
+          <div class="lab-subcard p-3 flex flex-col gap-1">
+            <span class="text-xs text-[#b7aed4]">Interconnect Bandwidth</span>
+            <strong id="pkgBandwidthVal" class="mono text-sm text-white">Moderate (PCB Trace)</strong>
+          </div>
+          <div class="lab-subcard p-3 flex flex-col gap-1">
+            <span class="text-xs text-[#b7aed4]">Yield &amp; Rework Risk</span>
+            <strong id="pkgYieldVal" class="mono text-sm text-[#fbbf24]">High Yield / Easy Rework</strong>
+          </div>
+        </div>
+
+        <canvas id="stackedCanvas" class="lab-canvas" height="295"></canvas>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <div class="lab-subcard p-4 flex flex-col gap-2">
+            <h3 class="text-sm font-bold text-[#c084fc]">Foldable &amp; Compact Smartphones: Z-Height &amp; Thermals</h3>
+            <p class="text-xs sm:text-sm text-[#f5f3ff] leading-relaxed">
+              Foldable phones divide internal volume across hinged halves while housing flexible OLED panels, hinge mechanisms, and multi-cell batteries in a thin profile. Board footprint is tightly constrained, making vertical memory stacking attractive.
+            </p>
+            <p class="text-xs sm:text-sm text-[#f5f3ff] leading-relaxed">
+              Mobile platforms frequently rely on <strong>Package-on-Package (PoP)</strong>, stacking LPDDR memory directly above the System-on-Chip (SoC) logic die. While PoP saves PCB area and shortens memory paths, stacking memory over an active logic die increases thermal coupling and requires careful thermal spreading and power management.
+            </p>
+          </div>
+
+          <div class="lab-subcard p-4 flex flex-col gap-2">
+            <h3 class="text-sm font-bold text-[#fbbf24]">Planar vs. PoP vs. 2.5D Interposer vs. 3D TSV / Hybrid Bond</h3>
+            <ul class="text-xs sm:text-sm text-[#f5f3ff] space-y-2 leading-relaxed list-disc pl-4">
+              <li>
+                <strong>Planar (2D):</strong> Logic and memory sit side-by-side on the substrate. Straightforward cooling and rework, but wider board footprint and longer interconnects.
+              </li>
+              <li>
+                <strong>Package-on-Package (PoP):</strong> Memory stacks vertically on top of the SoC—compact footprint for thin/folding phones, with tighter vertical clearance and heat sharing.
+              </li>
+              <li>
+                <strong>2.5D Interposer:</strong> Dies sit side-by-side on a silicon or organic interposer with fine RDL wiring—high interconnect density, wider footprint, and added interposer cost.
+              </li>
+              <li>
+                <strong>3D TSV / Hybrid Bonding:</strong> Vertical <code>TSV</code>s or direct copper-to-copper hybrid bonds stack dies vertically for high bandwidth and compact area, with tighter thermal extraction and known-good-die requirements.
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </section>
+  </div>
+
+  <aside id="processHoverPopup" class="hover-popup" role="tooltip" hidden></aside>
+  <aside id="wikiHoverPopup" class="hover-popup wiki-popup" role="dialog" aria-label="Wikipedia Term Definition" hidden></aside>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

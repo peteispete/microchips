@@ -1,0 +1,269 @@
+:root {
+--bg-base: #090614;
+--bg-surface: #130d26;
+--bg-elevated: #1c1338;
+--border-line: #3b2669;
+--violet: #a855f7;
+--violet-bright: #c084fc;
+--gold: #f59e0b;
+--gold-bright: #fbbf24;
+--emerald: #34d399;
+--text-primary: #f5f3ff;
+--text-muted: #b7aed4;
+}
+
+*{
+box-sizing: border-box;
+border-radius: 0px !important;
+}
+
+[hidden] {
+display: none !important;
+}
+
+body {
+font-family: "Space Grotesk", system-ui, -apple-system, sans-serif;
+background-color: var(--bg-base);
+background-image:
+radial-gradient(circle at 14% 0%, rgba(168, 85, 247, 0.16), transparent 46%),
+radial-gradient(circle at 88% 12%, rgba(245, 158, 11, 0.10), transparent 42%),
+linear-gradient(to bottom, #090614, #05030b);
+color: var(--text-primary);
+min-height: 100vh;
+margin: 0;
+padding: 20px 14px 56px;
+overflow-x: hidden;
+}
+
+.mono {
+font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.lab-card {
+background-color: var(--bg-surface);
+border: 1px solid var(--border-line);
+box-shadow: 0 12px 32px rgba(4, 2, 12, 0.65);
+}
+
+.lab-subcard {
+background-color: var(--bg-elevated);
+border: 1px solid #35225e;
+}
+
+.nav-pill {
+background: transparent;
+color: var(--text-muted);
+border: 1px solid transparent;
+padding: 8px 14px;
+font-size: 0.86rem;
+font-weight: 600;
+cursor: pointer;
+transition: all 0.16s ease;
+}
+
+.nav-pill:hover {
+color: var(--text-primary);
+background: rgba(168, 85, 247, 0.12);
+border-color: #5b389e;
+}
+
+.nav-pill.active {
+background: rgba(139, 92, 246, 0.24);
+color: #faf5ff;
+border-color: #c084fc;
+box-shadow: 0 0 14px rgba(168, 85, 247, 0.28);
+}
+
+.ctrl-btn {
+background-color: #1a1133;
+color: #ede9fe;
+border: 1px solid #432b78;
+padding: 8px 12px;
+font-size: 0.82rem;
+font-weight: 600;
+cursor: pointer;
+transition: all 0.16s ease;
+}
+
+.ctrl-btn:hover {
+border-color: #c084fc;
+color: #ffffff;
+}
+
+.ctrl-btn.active {
+background: linear-gradient(135deg, #6d28d9 0%, #9333ea 100%);
+color: #ffffff;
+border-color: #fbbf24;
+box-shadow: 0 0 14px rgba(168, 85, 247, 0.35);
+}
+
+canvas.lab-canvas {
+display: block;
+width: 100%;
+background-color: #090614;
+border: 1px solid #3b2669;
+touch-action: manipulation;
+}
+
+input[type="range"] {
+accent-color: #c084fc;
+cursor: pointer;
+height: 6px;
+background: #28194a;
+}
+
+input[type="range"].amber-slider {
+accent-color: #f59e0b;
+}
+
+input[type="text"],
+select {
+background-color: #0c0818;
+color: #f5f3ff;
+border: 1px solid #432b78;
+padding: 8px 11px;
+font-size: 0.86rem;
+outline: none;
+}
+
+input[type="text"]:focus,
+select:focus {
+border-color: #c084fc;
+box-shadow: 0 0 0 2px rgba(192, 132, 252, 0.24);
+}
+
+.drop-zone {
+border: 1.5px dashed #5b3b9e;
+background-color: rgba(24, 15, 48, 0.82);
+transition: all 0.15s ease;
+}
+
+.drop-zone.drag-over {
+border-color: #fbbf24;
+background-color: rgba(168, 85, 247, 0.16);
+}
+
+code {
+font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+background-color: #231542;
+color: #d8b4fe;
+padding: 1px 6px;
+font-size: 0.84em;
+}
+
+@keyframes scanSweep {
+0% { transform: translateX(-110%); }
+100% { transform: translateX(230%); }
+}
+
+@keyframes shotPulse {
+0%, 100% {
+box-shadow: 0 0 7px rgba(192, 132, 252, 0.55), 0 0 3px rgba(251, 191, 36, 0.75);
+filter: brightness(1);
+}
+50% {
+box-shadow: 0 0 16px rgba(192, 132, 252, 0.92), 0 0 6px rgba(251, 191, 36, 0.95);
+filter: brightness(1.16);
+}
+}
+
+.shots-bar {
+display: grid;
+grid-template-columns: repeat(10, minmax(0, 1fr));
+gap: 6px;
+width: 100%;
+}
+
+.shot-cell {
+position: relative;
+height: 16px;
+background: #0c0818;
+border: 1px solid #412a73;
+overflow: hidden;
+cursor: pointer;
+transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.shot-cell:hover {
+border-color: #fbbf24;
+transform: translateY(-1px);
+}
+
+.shot-cell::before {
+content: "";
+position: absolute;
+inset: 0;
+width: 0%;
+background: linear-gradient(90deg, #6d28d9 0%, #c084fc 100%);
+transition: width 0.3s ease;
+}
+
+.shot-cell.filled {
+border-color: #c084fc;
+box-shadow: 0 0 8px rgba(168, 85, 247, 0.32);
+}
+
+.shot-cell.filled::before {
+width: 100%;
+}
+
+.shot-cell.filled::after {
+content: "";
+position: absolute;
+top: 0;
+bottom: 0;
+left: 0;
+width: 45%;
+background: linear-gradient(90deg, transparent, rgba(251, 191, 36, 0.42), transparent);
+animation: scanSweep 2.3s linear infinite;
+}
+
+.shot-cell.active-shot {
+border-color: #fbbf24;
+animation: shotPulse 1.5s ease-in-out infinite;
+}
+
+.shot-cell.active-shot::before {
+width: 100%;
+background: linear-gradient(90deg, #7e22ce 0%, #c084fc 70%, #fbbf24 100%);
+}
+
+.hover-popup {
+position: fixed;
+z-index: 90;
+width: min(360px, calc(100vw - 24px));
+background-color: #130d26;
+border: 1px solid #c084fc;
+box-shadow: 0 16px 38px rgba(4, 2, 12, 0.88), 0 0 0 1px rgba(251, 191, 36, 0.35);
+pointer-events: none;
+padding: 12px 14px;
+display: grid;
+gap: 6px;
+}
+
+.hover-popup.wiki-popup {
+border-color: #fbbf24;
+box-shadow: 0 16px 38px rgba(4, 2, 12, 0.9), 0 0 0 1px rgba(192, 132, 252, 0.4);
+pointer-events: auto;
+}
+
+.popup-kicker {
+font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+font-size: 0.68rem;
+text-transform: uppercase;
+letter-spacing: 0.06em;
+}
+
+.process-hover-target {
+cursor: help;
+}
+
+.wiki-word-token {
+border-bottom: 1px dotted rgba(192, 132, 252, 0.45);
+transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.wiki-word-token:hover {
+background-color: rgba(168, 85, 247, 0.24);
+color: #ffffff;
+}
