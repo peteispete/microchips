@@ -1,3 +1,8 @@
+const SECTION_COPY = {
+  videoSubtitle: "Interactive cleanroom fabrication & etching timeline player for GitHub Pages.",
+  gallerySubtitle: "High-contrast cleanroom specimen plates rendered directly in canvas for reliable static hosting."
+};
+
 const STAGES = [
   {
     code: "01",
@@ -142,22 +147,26 @@ const GALLERY_ITEMS = [
   {
     title: "300mm Patterned Silicon Wafer",
     caption: "Array of etched dies across a monocrystalline silicon wafer prior to dicing.",
-    mode: "wafer"
+    mode: "wafer",
+    src: "./images/102722824p-03-02.jpg"
   },
   {
-    title: "Wafer Die Grid & Reticle Shots",
-    caption: "Repeated die blocks and scribe lanes mapped across a wafer surface.",
-    mode: "diegrid"
+    title: "Wafer Die Grid & Shot Map",
+    caption: "Repeated die blocks and exposure shot map across a wafer surface.",
+    mode: "diegrid",
+    src: "./images/shot_map_snapshot.gif"
   },
   {
     title: "Full Cleanroom Bunny Suit",
     caption: "Coverall, hood, face mask, boots, and gloves trap skin flakes and fibers.",
-    mode: "suit"
+    mode: "suit",
+    src: "./images/images.jpg"
   },
   {
     title: "Fab Gowning & Airflow Control",
-    caption: "Laminar air showers and sealed wafer pods keep particle counts low.",
-    mode: "airflow"
+    caption: "Unidirectional airflow and cleanroom controls keep particle counts low.",
+    mode: "airflow",
+    src: "./images/Unidirectional-flow-in-a-cleanroom.png"
   }
 ];
 
@@ -165,24 +174,45 @@ const DIAGRAM_ITEMS = [
   {
     title: "CMOS Inverter Cross-Section",
     caption: "Complementary NMOS and PMOS transistors sharing a common gate input.",
-    mode: "cmos"
+    mode: "cmos",
+    src: "./images/images (1).jpg"
   },
   {
     title: "Lithography Mask Projection",
     caption: "Light source, condenser, photomask, and reduction lens exposing resist.",
-    mode: "litho"
+    mode: "litho",
+    src: "./images/images.png"
   },
   {
     title: "Wet vs. Dry Etch Profile",
     caption: "Isotropic undercutting vs. anisotropic vertical sidewall etching.",
-    mode: "etchdiag"
+    mode: "etchdiag",
+    src: "./images/images (1).png"
   },
   {
     title: "Stacked Die TSV Architecture",
     caption: "Logic die linked to stacked memory dies via Through-Silicon Vias.",
-    mode: "tsvdiag"
+    mode: "tsvdiag",
+    src: "./images/images (2).png"
   }
 ];
+
+const PACKAGING_MEDIA = {
+  microbump: {
+    src: "./images/images (2).jpg",
+    alt: "Micro-bump stack architecture"
+  },
+  hybrid: {
+    src: "./images/HybridBonding.avif",
+    alt: "Hybrid bond stack architecture"
+  },
+  interposer: {
+    src: "./images/images (3).jpg",
+    alt: "2.5D silicon interposer architecture"
+  }
+};
+
+const VIDEO_MEDIA_SRC = "./images/video.mp4";
 
 const VIDEO_CHAPTERS = [
   { label: "00:00 Ingot & Wafer Prep", pct: 0 },
@@ -205,6 +235,11 @@ let activeWikiTerm = "";
 const telemetryTooltip = document.getElementById("telemetryTooltip");
 const wikiTooltip = document.getElementById("wikiTooltip");
 
+function applySectionCopy() {
+  document.getElementById("videoSubtitle").textContent = SECTION_COPY.videoSubtitle;
+  document.getElementById("gallerySubtitle").textContent = SECTION_COPY.gallerySubtitle;
+}
+
 function setActiveView(viewName) {
   document.querySelectorAll(".nav-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.view === viewName);
@@ -215,11 +250,14 @@ function setActiveView(viewName) {
   if (viewName === "walkthrough") {
     drawWalkthroughCanvas();
   } else if (viewName === "video") {
-    drawSimVideoCanvas();
+    const videoEl = document.getElementById("simVideoPlayer");
+    if (!videoEl || videoEl.hidden) {
+      drawSimVideoCanvas();
+    }
   } else if (viewName === "etch") {
     drawEtchLabCanvas();
   } else if (viewName === "stacked") {
-    drawStackedCanvas();
+    renderPackagingVisual(pkgMode);
   }
 }
 
@@ -458,8 +496,14 @@ function updateVideoControls() {
   const scrubber = document.getElementById("simScrubber");
   const label = document.getElementById("simTimeLabel");
   const playBtn = document.getElementById("simPlayBtn");
+  const videoEl = document.getElementById("simVideoPlayer");
+
   scrubber.value = String(Math.round(simProgress));
-  label.textContent = `${formatSeconds((simProgress / 100) * 60)} / 01:00`;
+  if (videoEl && !videoEl.hidden && Number.isFinite(videoEl.duration) && videoEl.duration > 0) {
+    label.textContent = `${formatSeconds(videoEl.currentTime)} / ${formatSeconds(videoEl.duration)}`;
+  } else {
+    label.textContent = `${formatSeconds((simProgress / 100) * 60)} / 01:00`;
+  }
   playBtn.textContent = simPlaying ? "Pause" : "Play";
 }
 
@@ -513,6 +557,28 @@ function drawSimVideoCanvas() {
   ctx.fillText(`Possible Issue Watch: ${stage.possibleIssues}`, 48, 372);
 }
 
+function setupVideoElement() {
+  const videoEl = document.getElementById("simVideoPlayer");
+  const canvasEl = document.getElementById("simVideoCanvas");
+  if (!videoEl || !canvasEl) return;
+
+  videoEl.src = VIDEO_MEDIA_SRC;
+  videoEl.addEventListener("error", () => {
+    videoEl.hidden = true;
+    canvasEl.hidden = false;
+    drawSimVideoCanvas();
+  });
+  videoEl.addEventListener("timeupdate", () => {
+    if (!Number.isFinite(videoEl.duration) || videoEl.duration <= 0) return;
+    simProgress = (videoEl.currentTime / videoEl.duration) * 100;
+    updateVideoControls();
+  });
+  videoEl.addEventListener("ended", () => {
+    simPlaying = false;
+    updateVideoControls();
+  });
+}
+
 function buildVideoChapters() {
   const container = document.getElementById("videoChapters");
   container.innerHTML = "";
@@ -522,10 +588,16 @@ function buildVideoChapters() {
     btn.className = "chapter-btn";
     btn.textContent = ch.label;
     btn.addEventListener("click", () => {
+      const videoEl = document.getElementById("simVideoPlayer");
       simProgress = ch.pct;
       simPlaying = false;
+      if (videoEl && !videoEl.hidden && Number.isFinite(videoEl.duration) && videoEl.duration > 0) {
+        videoEl.pause();
+        videoEl.currentTime = (ch.pct / 100) * videoEl.duration;
+      } else {
+        drawSimVideoCanvas();
+      }
       updateVideoControls();
-      drawSimVideoCanvas();
     });
     container.appendChild(btn);
   });
@@ -613,6 +685,35 @@ function renderPlateArt(canvas, mode) {
   }
 }
 
+function appendCardVisual(card, item) {
+  if (item.src) {
+    const img = document.createElement("img");
+    img.src = item.src;
+    img.alt = item.title;
+    img.loading = "lazy";
+    img.style.width = "100%";
+    img.style.height = "175px";
+    img.style.objectFit = "cover";
+    img.style.display = "block";
+    img.style.borderBottom = "1px solid var(--border-line)";
+    img.addEventListener("error", () => {
+      const cvs = document.createElement("canvas");
+      cvs.width = 260;
+      cvs.height = 175;
+      renderPlateArt(cvs, item.mode);
+      img.replaceWith(cvs);
+    });
+    card.appendChild(img);
+    return;
+  }
+
+  const cvs = document.createElement("canvas");
+  cvs.width = 260;
+  cvs.height = 175;
+  renderPlateArt(cvs, item.mode);
+  card.appendChild(cvs);
+}
+
 function buildGallery() {
   const galleryGrid = document.getElementById("galleryGrid");
   const diagramsGrid = document.getElementById("diagramsGrid");
@@ -622,14 +723,10 @@ function buildGallery() {
   GALLERY_ITEMS.forEach((item) => {
     const card = document.createElement("div");
     card.className = "gallery-card";
-    const cvs = document.createElement("canvas");
-    cvs.width = 260;
-    cvs.height = 175;
-    renderPlateArt(cvs, item.mode);
+    appendCardVisual(card, item);
     const cap = document.createElement("div");
     cap.className = "gallery-caption";
     cap.innerHTML = `<strong>${item.title}</strong><span>${item.caption}</span>`;
-    card.appendChild(cvs);
     card.appendChild(cap);
     galleryGrid.appendChild(card);
   });
@@ -637,14 +734,10 @@ function buildGallery() {
   DIAGRAM_ITEMS.forEach((item) => {
     const card = document.createElement("div");
     card.className = "gallery-card";
-    const cvs = document.createElement("canvas");
-    cvs.width = 260;
-    cvs.height = 175;
-    renderPlateArt(cvs, item.mode);
+    appendCardVisual(card, item);
     const cap = document.createElement("div");
     cap.className = "gallery-caption";
     cap.innerHTML = `<strong>${item.title}</strong><span>${item.caption}</span>`;
-    card.appendChild(cvs);
     card.appendChild(cap);
     diagramsGrid.appendChild(card);
   });
@@ -733,6 +826,40 @@ function drawEtchLabCanvas() {
   );
 }
 
+function renderPackagingVisual(mode) {
+  const canvas = document.getElementById("stackedCanvas");
+  if (!canvas) return;
+  const layout = canvas.parentElement;
+  let img = document.getElementById("stackedMediaImg");
+  if (!img) {
+    img = document.createElement("img");
+    img.id = "stackedMediaImg";
+    img.style.width = "100%";
+    img.style.height = "340px";
+    img.style.objectFit = "cover";
+    img.style.display = "block";
+    img.style.border = "1px solid var(--border-line)";
+    img.addEventListener("error", () => {
+      img.hidden = true;
+      canvas.hidden = false;
+      drawStackedCanvas();
+    });
+    layout.insertBefore(img, canvas);
+  }
+
+  const entry = PACKAGING_MEDIA[mode];
+  if (entry && entry.src) {
+    img.alt = entry.alt;
+    img.hidden = false;
+    canvas.hidden = true;
+    img.src = entry.src;
+  } else {
+    img.hidden = true;
+    canvas.hidden = false;
+    drawStackedCanvas();
+  }
+}
+
 function setPackagingMode(mode) {
   pkgMode = mode;
   document.getElementById("pkgMicrobumpBtn").classList.toggle("active", mode === "microbump");
@@ -765,7 +892,7 @@ function setPackagingMode(mode) {
   document.getElementById("pkgWhyItCounts").textContent = info.why;
   document.getElementById("pkgPossibleIssues").textContent = info.issues;
 
-  drawStackedCanvas();
+  renderPackagingVisual(mode);
 }
 
 function drawStackedCanvas() {
@@ -866,7 +993,7 @@ function setupWikiHover() {
 
   document.addEventListener("mouseover", (e) => {
     if (!wikiHoverEnabled && !isShiftHeld) return;
-    if (e.target.closest("#wikiTooltip") || e.target.closest("#telemetryTooltip") || e.target.tagName === "CANVAS") {
+    if (e.target.closest("#wikiTooltip") || e.target.closest("#telemetryTooltip") || e.target.tagName === "CANVAS" || e.target.tagName === "VIDEO") {
       return;
     }
     const range = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
@@ -894,7 +1021,8 @@ function stepVideoLoop(timestamp) {
   const dt = (timestamp - lastFrameTime) / 1000;
   lastFrameTime = timestamp;
 
-  if (simPlaying) {
+  const videoEl = document.getElementById("simVideoPlayer");
+  if (simPlaying && (!videoEl || videoEl.hidden)) {
     simProgress += (dt / 60) * 100;
     if (simProgress >= 100) {
       simProgress = 100;
@@ -916,23 +1044,48 @@ function bindEvents() {
   document.getElementById("nextStageBtn").addEventListener("click", () => selectStage(currentStageIndex + 1));
 
   document.getElementById("simPlayBtn").addEventListener("click", () => {
+    const videoEl = document.getElementById("simVideoPlayer");
+    if (videoEl && !videoEl.hidden) {
+      if (videoEl.paused) {
+        videoEl.play().catch(() => {});
+        simPlaying = true;
+      } else {
+        videoEl.pause();
+        simPlaying = false;
+      }
+      updateVideoControls();
+      return;
+    }
+
     if (simProgress >= 100) simProgress = 0;
     simPlaying = !simPlaying;
     updateVideoControls();
   });
 
   document.getElementById("simResetBtn").addEventListener("click", () => {
+    const videoEl = document.getElementById("simVideoPlayer");
     simPlaying = false;
     simProgress = 0;
+    if (videoEl && !videoEl.hidden) {
+      videoEl.pause();
+      videoEl.currentTime = 0;
+    } else {
+      drawSimVideoCanvas();
+    }
     updateVideoControls();
-    drawSimVideoCanvas();
   });
 
   document.getElementById("simScrubber").addEventListener("input", (e) => {
+    const videoEl = document.getElementById("simVideoPlayer");
     simPlaying = false;
     simProgress = Number(e.target.value);
+    if (videoEl && !videoEl.hidden && Number.isFinite(videoEl.duration) && videoEl.duration > 0) {
+      videoEl.pause();
+      videoEl.currentTime = (simProgress / 100) * videoEl.duration;
+    } else {
+      drawSimVideoCanvas();
+    }
     updateVideoControls();
-    drawSimVideoCanvas();
   });
 
   document.getElementById("etchWetBtn").addEventListener("click", () => {
@@ -956,11 +1109,13 @@ function bindEvents() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  applySectionCopy();
   buildStageButtons();
   buildShotsBar();
   buildProcessCards();
   buildVideoChapters();
   buildGallery();
+  setupVideoElement();
   bindEvents();
   setupWikiHover();
   selectStage(0);

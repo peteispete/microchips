@@ -85,10 +85,11 @@
       <section id="view-video" class="view-panel">
         <div class="panel-card">
           <h2>Video</h2>
-          <p class="muted-note">Interactive cleanroom fabrication &amp; etching timeline player (no external embed blocks or referrer errors).</p>
+          <p id="videoSubtitle" class="muted-note"></p>
 
           <div class="sim-video-box">
-            <canvas id="simVideoCanvas" width="900" height="420"></canvas>
+            <video id="simVideoPlayer" width="900" height="420" playsinline preload="metadata"></video>
+            <canvas id="simVideoCanvas" width="900" height="420" hidden></canvas>
             <div class="video-bar">
               <button id="simPlayBtn" class="action-btn primary" type="button">Play</button>
               <button id="simResetBtn" class="action-btn" type="button">Reset</button>
@@ -104,13 +105,13 @@
       <section id="view-gallery" class="view-panel">
         <div class="panel-card">
           <h2>Real-World Gallery: Silicon Wafers &amp; Clean Suits</h2>
-          <p class="muted-note">High-contrast cleanroom specimen plates rendered locally so they always display reliably even offline or on GitHub Pages.</p>
+          <p id="gallerySubtitle" class="muted-note"></p>
           <div id="galleryGrid" class="gallery-grid"></div>
         </div>
 
         <div class="panel-card">
           <h2>Classic Chip &amp; Gate Diagrams Archive</h2>
-          <p class="muted-note">CMOS inverter, lithographic reticle exposure, and vertical TSV die-stack diagrams.</p>
+          <p class="muted-note">CMOS inverter, lithographic reticle exposure, wet/dry etch profiles, and stacked die TSV diagrams.</p>
           <div id="diagramsGrid" class="gallery-grid"></div>
         </div>
       </section>
@@ -118,7 +119,7 @@
       <section id="view-etch" class="view-panel">
         <div class="panel-card">
           <h2>Etch Lab: Wet vs. Dry Etching &amp; Endpoint Timing</h2>
-          <p class="muted-note">Compare isotropic wet chemical etching against directional dry plasma etching and watch over-etch or under-etch effects.</p>
+          <p class="muted-note">Compare isotropic wet chemical etching against directional dry plasma etching and inspect under-etch or over-etch effects.</p>
 
           <div class="etch-controls">
             <div class="control-group">
@@ -143,11 +144,11 @@
             <div class="etch-metrics">
               <div class="metric-box">
                 <span class="metric-label">Profile Selectivity</span>
-                <strong id="etchProfileStatus">Undercutting Lateral Profile</strong>
+                <strong id="etchProfileStatus">Isotropic / Lateral Undercutting</strong>
               </div>
               <div class="metric-box">
                 <span class="metric-label">Endpoint Status</span>
-                <strong id="etchEndpointStatus">Target Layer Clearing</strong>
+                <strong id="etchEndpointStatus">Nominal Endpoint</strong>
               </div>
               <div class="metric-box">
                 <span class="metric-label">What It Does</span>
@@ -189,7 +190,7 @@
                 <p id="pkgWhyItCounts"></p>
               </div>
               <div class="metric-box">
-                <h3>Possible Issues</h3>
+                <span class="metric-label">Possible Issues</span>
                 <p id="pkgPossibleIssues"></p>
               </div>
             </div>

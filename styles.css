@@ -213,7 +213,7 @@ kbd {
   align-items: start;
 }
 
-canvas {
+canvas, video {
   width: 100%;
   height: auto;
   display: block;
