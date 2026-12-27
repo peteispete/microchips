@@ -1,0 +1,1 @@
+This is a interactive page about microchips and how they are made, it was inspired because earlier this year in school we had someone who worked at one of the large semiconductor companies (forgot which) who was also a parent and came to give a job talk.
